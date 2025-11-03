@@ -1,0 +1,37 @@
+#pragma once
+#include "Pipe.h"
+#include "CompressorStation.h"
+#include <vector>
+#include <unordered_map>
+#include <functional>
+
+class Network {
+private:
+    std::unordered_map<int, Pipe> pipes;
+    std::unordered_map<int, CompressorStation> stations;
+
+public:
+    void addPipe();
+    void addCompressorStation();
+    void displayAll() const;
+    void displayPipes() const;
+    void displayStations() const;
+    void editPipe();
+    void editStation();
+    void batchEditPipes();
+    void searchPipes();
+    void searchStations();
+    void deletePipe();
+    void deleteStation();
+    void saveToFile();
+    void loadFromFile();
+
+private:
+    template<typename T>
+    T getCorrectNumber(T min, T max);
+    void clearInput();
+    std::vector<int> findPipesByName(const std::string& name);
+    std::vector<int> findPipesByRepairStatus(bool underRepair);
+    std::vector<int> findStationsByName(const std::string& name);
+    std::vector<int> findStationsByUnusedPercentage(double minPercentage, double maxPercentage);
+};

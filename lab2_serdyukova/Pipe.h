@@ -1,22 +1,30 @@
 #pragma once
-#include <iostream>
-#include <vector>
 #include <string>
 
-using namespace std;
-
-struct Pipe {
+class Pipe {
+private:
+    static int nextId;
     int id;
-    string name1;
+    std::string name;
     double length;
     double diameter;
-    bool sign;
-};
+    bool underRepair;
 
-// Объявления функций для труб
-void Add_pipe(vector<Pipe>& pipes);
-void View_all_pipes(const vector<Pipe>& pipes);
-void Edit_pipe(vector<Pipe>& pipes);
-void Delete_pipe(vector<Pipe>& pipes);
-void Search_pipes(const vector<Pipe>& pipes);
-void Batch_edit_pipes(vector<Pipe>& pipes);
+public:
+    Pipe();
+    Pipe(const std::string& name, double length, double diameter);
+
+    int getId() const;
+    std::string getName() const;
+    double getLength() const;
+    double getDiameter() const;
+    bool isUnderRepair() const;
+
+    void setName(const std::string& name);
+    void setLength(double length);
+    void setDiameter(double diameter);
+    void setUnderRepair(bool underRepair);
+
+    void display() const;
+    void edit();
+};

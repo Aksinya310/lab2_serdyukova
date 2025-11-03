@@ -1,68 +1,98 @@
-п»ї#include <iostream>
-#include <vector>
+#include <iostream>
 #include <locale>
 #include <windows.h>
-#include "menu.h"
-#include "Utils.h"
+#include "Network.h"
+#include "Logger.h"
 
-using namespace std;
-
-// РћРїСЂРµРґРµР»СЏРµРј РіР»РѕР±Р°Р»СЊРЅС‹Рµ РїРµСЂРµРјРµРЅРЅС‹Рµ
-int nextPipeId = 1;
-int nextCSId = 1;
+void setRussianLocale() {
+    setlocale(LC_ALL, "RUS");
+    SetConsoleCP(1251);
+    SetConsoleOutputCP(1251);
+}
 
 int main() {
-    SetRussianLocale();
-    vector<Pipe> pipes;
-    vector<CS> cs_list;
+    setRussianLocale();
+    Logger logger;
+    Network network;
 
     while (true) {
-        int number = menu();
-        switch (number) {
+        std::cout << "Газотранспортная сеть" << std::endl;
+        std::cout << "1. Добавить трубу" << std::endl;
+        std::cout << "2. Добавить КС" << std::endl;
+        std::cout << "3. Просмотреть все объекты" << std::endl;
+        std::cout << "4. Редактировать трубу" << std::endl;
+        std::cout << "5. Редактировать КС" << std::endl;
+        std::cout << "6. Пакетное редактирование труб" << std::endl;
+        std::cout << "7. Поиск труб" << std::endl;
+        std::cout << "8. Поиск КС" << std::endl;
+        std::cout << "9. Удалить трубу" << std::endl;
+        std::cout << "10. Удалить КС" << std::endl;
+        std::cout << "11. Сохранить" << std::endl;
+        std::cout << "12. Загрузить" << std::endl;
+        std::cout << "0. Выход" << std::endl;
+        std::cout << "Выберите действие: ";
+
+        int choice;
+        std::cin >> choice;
+
+        switch (choice) {
         case 1:
-            Add_pipe(pipes);
+            network.addPipe();
+            logger.log("Добавлена труба");
             break;
         case 2:
-            Add_cs(cs_list);
+            network.addCompressorStation();
+            logger.log("Добавлена КС");
             break;
         case 3:
-            View_all_objects(pipes, cs_list);
+            network.displayAll();
+            logger.log("Просмотр всех объектов");
             break;
         case 4:
-            Edit_pipe(pipes);
+            network.editPipe();
+            logger.log("Редактирование трубы");
             break;
         case 5:
-            Edit_cs(cs_list);
+            network.editStation();
+            logger.log("Редактирование КС");
             break;
         case 6:
-            Delete_pipe(pipes);
+            network.batchEditPipes();
+            logger.log("Пакетное редактирование труб");
             break;
         case 7:
-            Delete_cs(cs_list);
+            network.searchPipes();
+            logger.log("Поиск труб");
             break;
         case 8:
-            Save(pipes, cs_list);
+            network.searchStations();
+            logger.log("Поиск КС");
             break;
         case 9:
-            Load(pipes, cs_list, nextPipeId, nextCSId);
+            network.deletePipe();
+            logger.log("Удаление трубы");
             break;
         case 10:
-            Search_pipes(pipes);
+            network.deleteStation();
+            logger.log("Удаление КС");
             break;
         case 11:
-            Search_cs(cs_list);  // РўРµРїРµСЂСЊ СЂР°Р±РѕС‚Р°РµС‚!
+            network.saveToFile();
+            logger.log("Сохранение данных");
             break;
         case 12:
-            Batch_edit_pipes(pipes);
+            network.loadFromFile();
+            logger.log("Загрузка данных");
             break;
         case 0:
-            cout << "РџРѕРєР°!";
-            cout << "\n";
+            std::cout << "Выход из программы" << std::endl;
             return 0;
         default:
-            cout << "РќРµРІРµСЂРЅС‹Р№ РІРІРѕРґ";
-            cout << "\n";
+            std::cout << "Неверный выбор" << std::endl;
             break;
         }
+        std::cout << std::endl;
     }
+
+    return 0;
 }

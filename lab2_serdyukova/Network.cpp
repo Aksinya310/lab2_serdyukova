@@ -1,0 +1,485 @@
+#include "Network.h"
+#include <iostream>
+#include <fstream>
+#include <limits>
+#include <sstream>
+
+template<typename T>
+T Network::getCorrectNumber(T min, T max) {
+    T x;
+    while (!(std::cin >> x) || x < min || x > max) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Ошибка ввода. Повторите: ";
+    }
+    return x;
+}
+
+void Network::clearInput() {
+    std::cin.clear();
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+}
+
+void Network::addPipe() {
+    std::string name;
+    double length, diameter;
+
+    std::cout << "Добавление трубы:" << std::endl;
+    std::cout << "Введите название: ";
+    clearInput();
+    std::getline(std::cin, name);
+    std::cout << "Введите длину: ";
+    length = getCorrectNumber(0.0, std::numeric_limits<double>::max());
+    std::cout << "Введите диаметр: ";
+    diameter = getCorrectNumber(0.0, std::numeric_limits<double>::max());
+
+    Pipe newPipe(name, length, diameter);
+    pipes[newPipe.getId()] = newPipe;
+    std::cout << "Труба добавлена с ID: " << newPipe.getId() << std::endl;
+}
+
+void Network::addCompressorStation() {
+    std::string name;
+    int workshopCount, workingWorkshops;
+    double efficiency;
+
+    std::cout << "Добавление КС:" << std::endl;
+    std::cout << "Введите название: ";
+    clearInput();
+    std::getline(std::cin, name);
+    std::cout << "Введите количество цехов: ";
+    workshopCount = getCorrectNumber(1, std::numeric_limits<int>::max());
+    std::cout << "Введите количество работающих цехов: ";
+    workingWorkshops = getCorrectNumber(0, workshopCount);
+    std::cout << "Введите эффективность (0-1): ";
+    efficiency = getCorrectNumber(0.0, 1.0);
+
+    CompressorStation newStation(name, workshopCount, workingWorkshops, efficiency);
+    stations[newStation.getId()] = newStation;
+    std::cout << "КС добавлена с ID: " << newStation.getId() << std::endl;
+}
+
+void Network::displayAll() const {
+    std::cout << "=== ТРУБЫ ===" << std::endl;
+    if (pipes.empty()) {
+        std::cout << "Трубы отсутствуют" << std::endl;
+    }
+    else {
+        for (const auto& pair : pipes) {
+            pair.second.display();
+            std::cout << std::endl;
+        }
+    }
+
+    std::cout << "=== КОМПРЕССОРНЫЕ СТАНЦИИ ===" << std::endl;
+    if (stations.empty()) {
+        std::cout << "КС отсутствуют" << std::endl;
+    }
+    else {
+        for (const auto& pair : stations) {
+            pair.second.display();
+            std::cout << std::endl;
+        }
+    }
+}
+
+void Network::displayPipes() const {
+    if (pipes.empty()) {
+        std::cout << "Трубы отсутствуют" << std::endl;
+        return;
+    }
+    for (const auto& pair : pipes) {
+        pair.second.display();
+        std::cout << std::endl;
+    }
+}
+
+void Network::displayStations() const {
+    if (stations.empty()) {
+        std::cout << "КС отсутствуют" << std::endl;
+        return;
+    }
+    for (const auto& pair : stations) {
+        pair.second.display();
+        std::cout << std::endl;
+    }
+}
+
+void Network::editPipe() {
+    if (pipes.empty()) {
+        std::cout << "Нет труб для редактирования" << std::endl;
+        return;
+    }
+
+    std::cout << "Введите ID трубы для редактирования: ";
+    int id = getCorrectNumber(1, std::numeric_limits<int>::max());
+
+    auto it = pipes.find(id);
+    if (it != pipes.end()) {
+        it->second.edit();
+        std::cout << "Труба отредактирована" << std::endl;
+    }
+    else {
+        std::cout << "Труба с ID " << id << " не найдена" << std::endl;
+    }
+}
+
+void Network::editStation() {
+    if (stations.empty()) {
+        std::cout << "Нет КС для редактирования" << std::endl;
+        return;
+    }
+
+    std::cout << "Введите ID КС для редактирования: ";
+    int id = getCorrectNumber(1, std::numeric_limits<int>::max());
+
+    auto it = stations.find(id);
+    if (it != stations.end()) {
+        it->second.edit();
+        std::cout << "КС отредактирована" << std::endl;
+    }
+    else {
+        std::cout << "КС с ID " << id << " не найдена" << std::endl;
+    }
+}
+
+std::vector<int> Network::findPipesByName(const std::string& name) {
+    std::vector<int> result;
+    for (const auto& pair : pipes) {
+        if (pair.second.getName().find(name) != std::string::npos) {
+            result.push_back(pair.first);
+        }
+    }
+    return result;
+}
+
+std::vector<int> Network::findPipesByRepairStatus(bool underRepair) {
+    std::vector<int> result;
+    for (const auto& pair : pipes) {
+        if (pair.second.isUnderRepair() == underRepair) {
+            result.push_back(pair.first);
+        }
+    }
+    return result;
+}
+
+std::vector<int> Network::findStationsByName(const std::string& name) {
+    std::vector<int> result;
+    for (const auto& pair : stations) {
+        if (pair.second.getName().find(name) != std::string::npos) {
+            result.push_back(pair.first);
+        }
+    }
+    return result;
+}
+
+std::vector<int> Network::findStationsByUnusedPercentage(double minPercentage, double maxPercentage) {
+    std::vector<int> result;
+    for (const auto& pair : stations) {
+        double percentage = pair.second.getUnusedPercentage();
+        if (percentage >= minPercentage && percentage <= maxPercentage) {
+            result.push_back(pair.first);
+        }
+    }
+    return result;
+}
+
+void Network::searchPipes() {
+    std::cout << "Поиск труб:" << std::endl;
+    std::cout << "1. По названию" << std::endl;
+    std::cout << "2. По статусу ремонта" << std::endl;
+    std::cout << "Выберите критерий: ";
+
+    int choice = getCorrectNumber(1, 2);
+    std::vector<int> foundIds;
+
+    if (choice == 1) {
+        std::string name;
+        std::cout << "Введите название для поиска: ";
+        clearInput();
+        std::getline(std::cin, name);
+        foundIds = findPipesByName(name);
+    }
+    else {
+        std::cout << "Введите статус ремонта (0 - не в ремонте, 1 - в ремонте): ";
+        bool status = getCorrectNumber(0, 1);
+        foundIds = findPipesByRepairStatus(status);
+    }
+
+    if (foundIds.empty()) {
+        std::cout << "Трубы не найдены" << std::endl;
+    }
+    else {
+        std::cout << "Найдено труб: " << foundIds.size() << std::endl;
+        for (int id : foundIds) {
+            pipes.at(id).display();
+            std::cout << std::endl;
+        }
+    }
+}
+
+void Network::searchStations() {
+    std::cout << "Поиск КС:" << std::endl;
+    std::cout << "1. По названию" << std::endl;
+    std::cout << "2. По проценту незадействованных цехов" << std::endl;
+    std::cout << "Выберите критерий: ";
+
+    int choice = getCorrectNumber(1, 2);
+    std::vector<int> foundIds;
+
+    if (choice == 1) {
+        std::string name;
+        std::cout << "Введите название для поиска: ";
+        clearInput();
+        std::getline(std::cin, name);
+        foundIds = findStationsByName(name);
+    }
+    else {
+        std::cout << "Введите минимальный процент: ";
+        double minPerc = getCorrectNumber(0.0, 100.0);
+        std::cout << "Введите максимальный процент: ";
+        double maxPerc = getCorrectNumber(minPerc, 100.0);
+        foundIds = findStationsByUnusedPercentage(minPerc, maxPerc);
+    }
+
+    if (foundIds.empty()) {
+        std::cout << "КС не найдены" << std::endl;
+    }
+    else {
+        std::cout << "Найдено КС: " << foundIds.size() << std::endl;
+        for (int id : foundIds) {
+            stations.at(id).display();
+            std::cout << std::endl;
+        }
+    }
+}
+
+void Network::batchEditPipes() {
+    std::vector<int> foundIds;
+
+    std::cout << "Пакетное редактирование труб:" << std::endl;
+    std::cout << "1. Выбрать все трубы" << std::endl;
+    std::cout << "2. Найти трубы по критериям" << std::endl;
+    std::cout << "Выберите вариант: ";
+
+    int choice = getCorrectNumber(1, 2);
+
+    if (choice == 1) {
+        for (const auto& pair : pipes) {
+            foundIds.push_back(pair.first);
+        }
+    }
+    else {
+        std::cout << "Поиск труб:" << std::endl;
+        std::cout << "1. По названию" << std::endl;
+        std::cout << "2. По статусу ремонта" << std::endl;
+        std::cout << "Выберите критерий: ";
+
+        int searchChoice = getCorrectNumber(1, 2);
+
+        if (searchChoice == 1) {
+            std::string name;
+            std::cout << "Введите название для поиска: ";
+            clearInput();
+            std::getline(std::cin, name);
+            foundIds = findPipesByName(name);
+        }
+        else {
+            std::cout << "Введите статус ремонта (0 - не в ремонте, 1 - в ремонте): ";
+            bool status = getCorrectNumber(0, 1);
+            foundIds = findPipesByRepairStatus(status);
+        }
+
+        if (foundIds.empty()) {
+            std::cout << "Трубы не найдены" << std::endl;
+            return;
+        }
+
+        std::cout << "Найдено труб: " << foundIds.size() << std::endl;
+        for (int id : foundIds) {
+            pipes.at(id).display();
+            std::cout << std::endl;
+        }
+
+        std::cout << "1. Редактировать все найденные трубы" << std::endl;
+        std::cout << "2. Выбрать конкретные трубы по ID" << std::endl;
+        std::cout << "Выберите вариант: ";
+
+        int editChoice = getCorrectNumber(1, 2);
+
+        if (editChoice == 2) {
+            std::vector<int> selectedIds;
+            std::cout << "Введите ID труб через пробел: ";
+            clearInput();
+            std::string line;
+            std::getline(std::cin, line);
+
+            std::stringstream ss(line);
+            int id;
+            while (ss >> id) {
+                if (std::find(foundIds.begin(), foundIds.end(), id) != foundIds.end()) {
+                    selectedIds.push_back(id);
+                }
+            }
+            foundIds = selectedIds;
+        }
+    }
+
+    if (foundIds.empty()) {
+        std::cout << "Нет труб для редактирования" << std::endl;
+        return;
+    }
+
+    std::cout << "Выберите действие:" << std::endl;
+    std::cout << "1. Изменить статус ремонта" << std::endl;
+    std::cout << "2. Удалить выбранные трубы" << std::endl;
+    std::cout << "Выберите действие: ";
+
+    int action = getCorrectNumber(1, 2);
+
+    if (action == 1) {
+        std::cout << "Введите новый статус ремонта (0 - не в ремонте, 1 - в ремонте): ";
+        bool newStatus = getCorrectNumber(0, 1);
+
+        for (int id : foundIds) {
+            pipes.at(id).setUnderRepair(newStatus);
+        }
+        std::cout << "Статус ремонта обновлен для " << foundIds.size() << " труб" << std::endl;
+    }
+    else {
+        for (int id : foundIds) {
+            pipes.erase(id);
+        }
+        std::cout << "Удалено " << foundIds.size() << " труб" << std::endl;
+    }
+}
+
+void Network::deletePipe() {
+    if (pipes.empty()) {
+        std::cout << "Нет труб для удаления" << std::endl;
+        return;
+    }
+
+    std::cout << "Введите ID трубы для удаления: ";
+    int id = getCorrectNumber(1, std::numeric_limits<int>::max());
+
+    if (pipes.erase(id)) {
+        std::cout << "Труба удалена" << std::endl;
+    }
+    else {
+        std::cout << "Труба с ID " << id << " не найдена" << std::endl;
+    }
+}
+
+void Network::deleteStation() {
+    if (stations.empty()) {
+        std::cout << "Нет КС для удаления" << std::endl;
+        return;
+    }
+
+    std::cout << "Введите ID КС для удаления: ";
+    int id = getCorrectNumber(1, std::numeric_limits<int>::max());
+
+    if (stations.erase(id)) {
+        std::cout << "КС удалена" << std::endl;
+    }
+    else {
+        std::cout << "КС с ID " << id << " не найдена" << std::endl;
+    }
+}
+
+void Network::saveToFile() {
+    std::string filename;
+    std::cout << "Введите имя файла для сохранения: ";
+    clearInput();
+    std::getline(std::cin, filename);
+
+    std::ofstream file(filename);
+    if (!file.is_open()) {
+        std::cout << "Ошибка открытия файла" << std::endl;
+        return;
+    }
+
+    file << pipes.size() << std::endl;
+    for (const auto& pair : pipes) {
+        const Pipe& pipe = pair.second;
+        file << pipe.getId() << std::endl;
+        file << pipe.getName() << std::endl;
+        file << pipe.getLength() << std::endl;
+        file << pipe.getDiameter() << std::endl;
+        file << pipe.isUnderRepair() << std::endl;
+    }
+
+    file << stations.size() << std::endl;
+    for (const auto& pair : stations) {
+        const CompressorStation& station = pair.second;
+        file << station.getId() << std::endl;
+        file << station.getName() << std::endl;
+        file << station.getWorkshopCount() << std::endl;
+        file << station.getWorkingWorkshops() << std::endl;
+        file << station.getEfficiency() << std::endl;
+    }
+
+    file.close();
+    std::cout << "Данные сохранены в файл: " << filename << std::endl;
+}
+
+void Network::loadFromFile() {
+    std::string filename;
+    std::cout << "Введите имя файла для загрузки: ";
+    clearInput();
+    std::getline(std::cin, filename);
+
+    std::ifstream file(filename);
+    if (!file.is_open()) {
+        std::cout << "Ошибка открытия файла" << std::endl;
+        return;
+    }
+
+    pipes.clear();
+    stations.clear();
+
+    int pipeCount;
+    file >> pipeCount;
+    file.ignore();
+
+    for (int i = 0; i < pipeCount; ++i) {
+        int id;
+        std::string name;
+        double length, diameter;
+        bool underRepair;
+
+        file >> id;
+        file.ignore();
+        std::getline(file, name);
+        file >> length >> diameter >> underRepair;
+        file.ignore();
+
+        Pipe pipe(name, length, diameter);
+        pipe.setUnderRepair(underRepair);
+        pipes[id] = pipe;
+    }
+
+    int stationCount;
+    file >> stationCount;
+    file.ignore();
+
+    for (int i = 0; i < stationCount; ++i) {
+        int id;
+        std::string name;
+        int workshopCount, workingWorkshops;
+        double efficiency;
+
+        file >> id;
+        file.ignore();
+        std::getline(file, name);
+        file >> workshopCount >> workingWorkshops >> efficiency;
+        file.ignore();
+
+        CompressorStation station(name, workshopCount, workingWorkshops, efficiency);
+        stations[id] = station;
+    }
+
+    file.close();
+    std::cout << "Данные загружены из файла: " << filename << std::endl;
+}
