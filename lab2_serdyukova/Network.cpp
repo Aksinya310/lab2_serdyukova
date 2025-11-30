@@ -14,7 +14,6 @@ T Network::getCorrectNumber(T min, T max) {
     }
     return x;
 }
-
 void Network::clearInput() {
     std::cin.clear();
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -24,9 +23,10 @@ void Network::addPipe() {
     std::string name;
     double length, diameter;
 
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
     std::cout << "Добавление трубы:" << std::endl;
     std::cout << "Введите название: ";
-    clearInput();
     std::getline(std::cin, name);
     std::cout << "Введите длину: ";
     length = getCorrectNumber(0.0, std::numeric_limits<double>::max());
@@ -43,9 +43,10 @@ void Network::addCompressorStation() {
     int workshopCount, workingWorkshops;
     double efficiency;
 
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
     std::cout << "Добавление КС:" << std::endl;
     std::cout << "Введите название: ";
-    clearInput();
     std::getline(std::cin, name);
     std::cout << "Введите количество цехов: ";
     workshopCount = getCorrectNumber(1, std::numeric_limits<int>::max());
@@ -400,6 +401,7 @@ void Network::saveToFile() {
         return;
     }
 
+    // Сохраняем трубы
     file << pipes.size() << std::endl;
     for (const auto& pair : pipes) {
         const Pipe& pipe = pair.second;
@@ -410,6 +412,7 @@ void Network::saveToFile() {
         file << pipe.isUnderRepair() << std::endl;
     }
 
+    // Сохраняем КС
     file << stations.size() << std::endl;
     for (const auto& pair : stations) {
         const CompressorStation& station = pair.second;
@@ -418,6 +421,19 @@ void Network::saveToFile() {
         file << station.getWorkshopCount() << std::endl;
         file << station.getWorkingWorkshops() << std::endl;
         file << station.getEfficiency() << std::endl;
+    }
+
+    // Сохраняем соединения
+    const auto& connections = graph.getAdjacencyList();
+    file << connections.size() << std::endl;
+    for (const auto& pair : connections) {
+        file << pair.first << std::endl; // source ID
+        file << pair.second.size() << std::endl; // количество соединений
+        for (const auto& conn : pair.second) {
+            file << conn.targetStationId << std::endl;
+            file << conn.pipeId << std::endl;
+            file << conn.diameter << std::endl;
+        }
     }
 
     file.close();
@@ -438,7 +454,9 @@ void Network::loadFromFile() {
 
     pipes.clear();
     stations.clear();
+    Graph newGraph; // Создаем новый граф
 
+    // Загружаем трубы
     int pipeCount;
     file >> pipeCount;
     file.ignore();
@@ -460,6 +478,7 @@ void Network::loadFromFile() {
         pipes[id] = pipe;
     }
 
+    // Загружаем КС
     int stationCount;
     file >> stationCount;
     file.ignore();
@@ -480,6 +499,165 @@ void Network::loadFromFile() {
         stations[id] = station;
     }
 
+    // Загружаем соединения
+    int connectionCount;
+    file >> connectionCount;
+    file.ignore();
+
+    for (int i = 0; i < connectionCount; ++i) {
+        int sourceId;
+        file >> sourceId;
+        file.ignore();
+
+        int connCount;
+        file >> connCount;
+        file.ignore();
+
+        for (int j = 0; j < connCount; ++j) {
+            int targetId, pipeId;
+            double diameter;
+
+            file >> targetId;
+            file.ignore();
+            file >> pipeId;
+            file.ignore();
+            file >> diameter;
+            file.ignore();
+
+            newGraph.addConnection(sourceId, targetId, pipeId, diameter);
+        }
+    }
+
+    graph = newGraph; // Присваиваем загруженный граф
     file.close();
     std::cout << "Данные загружены из файла: " << filename << std::endl;
+}
+
+void Network::connectStations() {
+    std::cin.clear();
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+    if (stations.size() < 2) {
+        std::cout << "Для соединения необходимо как минимум 2 КС" << std::endl;
+        return;
+    }
+
+    if (pipes.empty()) {
+        std::cout << "Нет доступных труб для соединения" << std::endl;
+        return;
+    }
+
+    std::cout << "Соединение КС трубой:" << std::endl;
+
+    std::cout << "Доступные КС:" << std::endl;
+    for (const auto& pair : stations) {
+        std::cout << "ID: " << pair.first << " - " << pair.second.getName() << std::endl;
+    }
+
+    std::cout << "Введите ID КС входа: ";
+    int sourceId = getCorrectNumber(1, std::numeric_limits<int>::max());
+    if (stations.find(sourceId) == stations.end()) {
+        std::cout << "КС с ID " << sourceId << " не найдена" << std::endl;
+        return;
+    }
+
+    std::cout << "Введите ID КС выхода: ";
+    int targetId = getCorrectNumber(1, std::numeric_limits<int>::max());
+    if (stations.find(targetId) == stations.end()) {
+        std::cout << "КС с ID " << targetId << " не найдена" << std::endl;
+        return;
+    }
+
+    if (sourceId == targetId) {
+        std::cout << "Нельзя соединить КС саму с собой" << std::endl;
+        return;
+    }
+
+    std::cout << "Введите диаметр трубы (500, 700, 1000, 1400): ";
+    double diameter = getCorrectNumber(0.0, std::numeric_limits<double>::max());
+
+    std::vector<double> allowedDiameters = { 500, 700, 1000, 1400 };
+    bool validDiameter = false;
+    for (double d : allowedDiameters) {
+        if (std::abs(diameter - d) < 0.001) {
+            validDiameter = true;
+            break;
+        }
+    }
+
+    if (!validDiameter) {
+        std::cout << "Недопустимый диаметр. Используйте: 500, 700, 1000 или 1400 мм" << std::endl;
+        return;
+    }
+
+    std::vector<int> availablePipes = findAvailablePipesByDiameter(diameter);
+
+    if (availablePipes.empty()) {
+        std::cout << "Нет доступных труб диаметром " << diameter << " мм" << std::endl;
+        std::cout << "Хотите создать новую трубу? (1 - да, 0 - нет): ";
+        int choice = getCorrectNumber(0, 1);
+
+        if (choice == 1) {
+            addPipe();
+            availablePipes = findAvailablePipesByDiameter(diameter);
+        }
+        else {
+            return;
+        }
+    }
+
+    if (!availablePipes.empty()) {
+        int selectedPipeId = availablePipes[0];
+        Pipe& selectedPipe = pipes[selectedPipeId];
+
+        // Соединяем станции
+        graph.addConnection(sourceId, targetId, selectedPipeId, diameter);
+        graph.markPipeAsUsed(selectedPipeId);
+
+        std::cout << "КС " << sourceId << " соединена с КС " << targetId
+            << " трубой ID: " << selectedPipeId << " (диаметр: " << diameter << " мм)" << std::endl;
+    }
+    else {
+        std::cout << "Не удалось найти подходящую трубу" << std::endl;
+    }
+}
+
+void Network::displayConnections() const {
+    graph.displayConnections();
+}
+
+void Network::performTopologicalSort() const {
+    if (stations.empty()) {
+        std::cout << "Нет КС для сортировки" << std::endl;
+        return;
+    }
+
+    std::vector<int> sortedStations = graph.topologicalSort(stations);
+
+    std::cout << "=== ТОПОЛОГИЧЕСКАЯ СОРТИРОВКА ===" << std::endl;
+    std::cout << "Порядок обработки КС:" << std::endl;
+
+    for (size_t i = 0; i < sortedStations.size(); ++i) {
+        int stationId = sortedStations[i];
+        if (stations.find(stationId) != stations.end()) {
+            std::cout << i + 1 << ". КС ID: " << stationId
+                << " - " << stations.at(stationId).getName() << std::endl;
+        }
+    }
+}
+
+std::vector<int> Network::findAvailablePipesByDiameter(double diameter) const {
+    std::vector<int> availablePipes;
+
+    for (const auto& pair : pipes) {
+        const Pipe& pipe = pair.second;
+        // Проверяем диаметр и что труба не используется
+        if (std::abs(pipe.getDiameter() - diameter) < 0.001 &&
+            !graph.isPipeUsed(pipe.getId()) &&
+            !pipe.isUnderRepair()) {
+            availablePipes.push_back(pipe.getId());
+        }
+    }
+
+    return availablePipes;
 }

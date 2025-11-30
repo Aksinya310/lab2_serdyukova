@@ -1,6 +1,7 @@
 #pragma once
 #include "Pipe.h"
 #include "CompressorStation.h"
+#include "Graph.h"
 #include <vector>
 #include <unordered_map>
 #include <functional>
@@ -9,6 +10,7 @@ class Network {
 private:
     std::unordered_map<int, Pipe> pipes;
     std::unordered_map<int, CompressorStation> stations;
+    Graph graph; 
 
 public:
     void addPipe();
@@ -25,6 +27,13 @@ public:
     void deleteStation();
     void saveToFile();
     void loadFromFile();
+
+    // Новые методы 
+    void connectStations();
+    void displayConnections() const;
+    void performTopologicalSort() const;
+
+    std::vector<int> findAvailablePipesByDiameter(double diameter) const;
 
 private:
     template<typename T>

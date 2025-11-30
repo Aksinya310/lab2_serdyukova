@@ -1,6 +1,7 @@
 #include <iostream>
 #include <locale>
 #include <windows.h>
+#include <limits>
 #include "Network.h"
 #include "Logger.h"
 
@@ -8,6 +9,16 @@ void setRussianLocale() {
     setlocale(LC_ALL, "RUS");
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
+}
+
+int getMenuChoice() {
+    int choice;
+    while (!(std::cin >> choice)) {
+        std::cin.clear();
+        std::cin.ignore((std::numeric_limits<std::streamsize>::max)(), '\n');
+        std::cout << "Ошибка ввода! Пожалуйста, введите число от 0 до 15: ";
+    }
+    return choice;
 }
 
 int main() {
@@ -29,11 +40,14 @@ int main() {
         std::cout << "10. Удалить КС" << std::endl;
         std::cout << "11. Сохранить" << std::endl;
         std::cout << "12. Загрузить" << std::endl;
+        std::cout << "13. Соединить КС трубой" << std::endl;
+        std::cout << "14. Просмотреть соединения" << std::endl;
+        std::cout << "15. Топологическая сортировка" << std::endl;
         std::cout << "0. Выход" << std::endl;
         std::cout << "Выберите действие: ";
 
-        int choice;
-        std::cin >> choice;
+
+        int choice = getMenuChoice();
 
         switch (choice) {
         case 1:
@@ -84,11 +98,23 @@ int main() {
             network.loadFromFile();
             logger.log("Загрузка данных");
             break;
+        case 13:
+            network.connectStations();
+            logger.log("Соединение КС");
+            break;
+        case 14:
+            network.displayConnections();
+            logger.log("Просмотр соединений");
+            break;
+        case 15:
+            network.performTopologicalSort();
+            logger.log("Топологическая сортировка");
+            break;
         case 0:
             std::cout << "Выход из программы" << std::endl;
             return 0;
         default:
-            std::cout << "Неверный выбор" << std::endl;
+            std::cout << "Неверный выбор! Пожалуйста, выберите действие от 0 до 12" << std::endl;
             break;
         }
         std::cout << std::endl;
