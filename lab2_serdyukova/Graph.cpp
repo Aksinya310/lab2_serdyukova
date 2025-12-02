@@ -74,3 +74,46 @@ void Graph::topologicalSortUtil(int v, std::unordered_map<int, bool>& visited,
 
     stack.push_back(v);
 }
+void Graph::removeConnectionsWithPipe(int pipeId) {
+    
+    auto it = adjacencyList.begin();
+    while (it != adjacencyList.end()) {
+        auto& connections = it->second;
+
+        
+        connections.erase(
+            std::remove_if(connections.begin(), connections.end(),
+                [pipeId](const Connection& conn) {
+                    return conn.pipeId == pipeId;
+                }),
+            connections.end()
+        );
+
+        
+        if (connections.empty()) {
+            it = adjacencyList.erase(it);
+        }
+        else {
+            ++it;
+        }
+    }
+
+    
+    usedPipes.erase(pipeId);
+}
+void Graph::removeConnectionsWithStation(int stationId) {
+    
+    adjacencyList.erase(stationId);
+
+    
+    for (auto& pair : adjacencyList) {
+        auto& connections = pair.second;
+        connections.erase(
+            std::remove_if(connections.begin(), connections.end(),
+                [stationId](const Connection& conn) {
+                    return conn.targetStationId == stationId;
+                }),
+            connections.end()
+        );
+    }
+}

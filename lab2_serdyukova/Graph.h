@@ -24,6 +24,8 @@ public:
     const std::unordered_map<int, std::vector<Connection>>& getAdjacencyList() const;
     std::vector<int> topologicalSort(const std::unordered_map<int, CompressorStation>& stations) const;
     void displayConnections() const;
+    void removeConnectionsWithPipe(int pipeId);
+    void removeConnectionsWithStation(int stationId);
 
 private:
     void topologicalSortUtil(int v, std::unordered_map<int, bool>& visited,

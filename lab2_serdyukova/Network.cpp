@@ -365,7 +365,9 @@ void Network::deletePipe() {
     int id = getCorrectNumber(1, std::numeric_limits<int>::max());
 
     if (pipes.erase(id)) {
-        std::cout << "Труба удалена" << std::endl;
+        
+        graph.removeConnectionsWithPipe(id);  
+        std::cout << "Труба и все соединения с ней удалены" << std::endl;
     }
     else {
         std::cout << "Труба с ID " << id << " не найдена" << std::endl;
@@ -382,7 +384,8 @@ void Network::deleteStation() {
     int id = getCorrectNumber(1, std::numeric_limits<int>::max());
 
     if (stations.erase(id)) {
-        std::cout << "КС удалена" << std::endl;
+        graph.removeConnectionsWithStation(id);  
+        std::cout << "КС и все соединения с ней удалены" << std::endl;
     }
     else {
         std::cout << "КС с ID " << id << " не найдена" << std::endl;
@@ -423,12 +426,11 @@ void Network::saveToFile() {
         file << station.getEfficiency() << std::endl;
     }
 
-    // Сохраняем соединения
     const auto& connections = graph.getAdjacencyList();
     file << connections.size() << std::endl;
     for (const auto& pair : connections) {
-        file << pair.first << std::endl; // source ID
-        file << pair.second.size() << std::endl; // количество соединений
+        file << pair.first << std::endl; 
+        file << pair.second.size() << std::endl; 
         for (const auto& conn : pair.second) {
             file << conn.targetStationId << std::endl;
             file << conn.pipeId << std::endl;
@@ -454,9 +456,9 @@ void Network::loadFromFile() {
 
     pipes.clear();
     stations.clear();
-    Graph newGraph; // Создаем новый граф
+    Graph newGraph; 
 
-    // Загружаем трубы
+    
     int pipeCount;
     file >> pipeCount;
     file.ignore();
@@ -499,7 +501,6 @@ void Network::loadFromFile() {
         stations[id] = station;
     }
 
-    // Загружаем соединения
     int connectionCount;
     file >> connectionCount;
     file.ignore();
@@ -528,7 +529,7 @@ void Network::loadFromFile() {
         }
     }
 
-    graph = newGraph; // Присваиваем загруженный граф
+    graph = newGraph; 
     file.close();
     std::cout << "Данные загружены из файла: " << filename << std::endl;
 }
@@ -610,7 +611,6 @@ void Network::connectStations() {
         int selectedPipeId = availablePipes[0];
         Pipe& selectedPipe = pipes[selectedPipeId];
 
-        // Соединяем станции
         graph.addConnection(sourceId, targetId, selectedPipeId, diameter);
         graph.markPipeAsUsed(selectedPipeId);
 
@@ -651,7 +651,6 @@ std::vector<int> Network::findAvailablePipesByDiameter(double diameter) const {
 
     for (const auto& pair : pipes) {
         const Pipe& pipe = pair.second;
-        // Проверяем диаметр и что труба не используется
         if (std::abs(pipe.getDiameter() - diameter) < 0.001 &&
             !graph.isPipeUsed(pipe.getId()) &&
             !pipe.isUnderRepair()) {
