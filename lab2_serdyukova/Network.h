@@ -2,6 +2,7 @@
 #include "Pipe.h"
 #include "CompressorStation.h"
 #include "Graph.h"
+#include "Constants.h"
 #include <vector>
 #include <unordered_map>
 #include <functional>
@@ -27,11 +28,13 @@ public:
     void deleteStation();
     void saveToFile();
     void loadFromFile();
-
-    // Новые методы 
     void connectStations();
     void displayConnections() const;
     void performTopologicalSort() const;
+
+    // Новые
+    void calculateMaxFlow();
+    void findShortestPath();
 
     std::vector<int> findAvailablePipesByDiameter(double diameter) const;
 
@@ -43,4 +46,7 @@ private:
     std::vector<int> findPipesByRepairStatus(bool underRepair);
     std::vector<int> findStationsByName(const std::string& name);
     std::vector<int> findStationsByUnusedPercentage(double minPercentage, double maxPercentage);
+
+    //Новое 
+    double getProductivityByDiameter(double diameter) const;
 };

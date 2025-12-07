@@ -43,6 +43,8 @@ int main() {
         std::cout << "13. Соединить КС трубой" << std::endl;
         std::cout << "14. Просмотреть соединения" << std::endl;
         std::cout << "15. Топологическая сортировка" << std::endl;
+        std::cout << "16. Расчет максимального потока" << std::endl;
+        std::cout << "17. Поиск кратчайшего пути" << std::endl;
         std::cout << "0. Выход" << std::endl;
         std::cout << "Выберите действие: ";
 
@@ -110,11 +112,19 @@ int main() {
             network.performTopologicalSort();
             logger.log("Топологическая сортировка");
             break;
+        case 16:
+            network.calculateMaxFlow();
+            logger.log("Расчет максимального потока");
+            break;
+        case 17:
+            network.findShortestPath();
+            logger.log("Поиск кратчайшего пути");
+            break;
         case 0:
             std::cout << "Выход из программы" << std::endl;
             return 0;
         default:
-            std::cout << "Неверный выбор! Пожалуйста, выберите действие от 0 до 12" << std::endl;
+            std::cout << "Неверный выбор! Пожалуйста, выберите действие от 0 до 17" << std::endl;
             break;
         }
         std::cout << std::endl;
